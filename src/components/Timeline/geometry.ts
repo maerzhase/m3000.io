@@ -1,10 +1,5 @@
 import type { ReactNode } from "react";
-import {
-  GRAPH_INSET,
-  LANE_GAP,
-  NODE_END_INSET,
-  NODE_OFFSET_Y,
-} from "./constants";
+import { type GraphLayout, NODE_END_INSET, NODE_OFFSET_Y } from "./constants";
 import type { Point, StationMetrics } from "./types";
 
 export function parseYearValue(value: ReactNode, fallback: number) {
@@ -42,8 +37,8 @@ export function continueCurve(
   ].join(" ");
 }
 
-export function laneXFor(lane: number) {
-  return GRAPH_INSET + lane * LANE_GAP + 3.5;
+export function laneXFor(lane: number, layout: GraphLayout) {
+  return layout.inset + lane * layout.laneGap + 3.5;
 }
 
 export function stationNodeY(metric: StationMetrics) {

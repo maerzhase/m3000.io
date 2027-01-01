@@ -1554,7 +1554,7 @@ const BackgroundShader: React.FC<{ children?: React.ReactNode }> = ({
     <ShaderHighlightProvider controller={highlightControllerRef.current}>
       <div
         ref={rootRef}
-        className="relative min-h-dvh bg-[#070707] text-white"
+        className="relative min-h-dvh overflow-x-clip bg-[#070707] text-white"
         data-reduced-motion="false"
       >
         <canvas

@@ -1,6 +1,6 @@
 import {
   DURATION_BRANCH_LEAD,
-  DURATION_OFFSET,
+  type GraphLayout,
   NODE_OFFSET_Y,
 } from "./constants";
 import {
@@ -28,6 +28,7 @@ import type {
 export function buildRailPath(
   stations: TimelineStationData[],
   metrics: StationMetrics[],
+  layout: GraphLayout,
 ) {
   if (stations.length === 0 || metrics.length === 0) {
     return "";
@@ -39,8 +40,8 @@ export function buildRailPath(
   }
 
   const segments: string[] = [
-    `M ${laneXFor(stations[0].layout.lane)} ${firstMetric.top + NODE_OFFSET_Y}`,
-    `L ${laneXFor(stations[0].layout.lane)} ${firstMetric.top + firstMetric.height}`,
+    `M ${laneXFor(stations[0].layout.lane, layout)} ${firstMetric.top + NODE_OFFSET_Y}`,
+    `L ${laneXFor(stations[0].layout.lane, layout)} ${firstMetric.top + firstMetric.height}`,
   ];
 
   for (let index = 0; index < stations.length - 1; index += 1) {
@@ -53,9 +54,9 @@ export function buildRailPath(
       continue;
     }
 
-    const startX = laneXFor(station.layout.lane);
+    const startX = laneXFor(station.layout.lane, layout);
     const startY = metric.top + metric.height;
-    const endX = laneXFor(nextStation.layout.lane);
+    const endX = laneXFor(nextStation.layout.lane, layout);
     const endY = nextMetric.top + NODE_OFFSET_Y;
 
     segments.push(
@@ -76,6 +77,7 @@ export function buildRailPath(
 export function buildRouteIntervals(
   stations: TimelineStationData[],
   metrics: StationMetrics[],
+  layout: GraphLayout,
 ) {
   if (stations.length === 0 || metrics.length === 0) {
     return [] as RouteInterval[];
@@ -93,11 +95,11 @@ export function buildRouteIntervals(
       yearEnd: stations[0].startYear,
       points: [
         {
-          x: laneXFor(stations[0].layout.lane),
+          x: laneXFor(stations[0].layout.lane, layout),
           y: firstMetric.top + NODE_OFFSET_Y,
         },
         {
-          x: laneXFor(stations[0].layout.lane),
+          x: laneXFor(stations[0].layout.lane, layout),
           y: firstMetric.top + firstMetric.height,
         },
       ],
@@ -117,11 +119,11 @@ export function buildRouteIntervals(
     }
 
     const start = {
-      x: laneXFor(station.layout.lane),
+      x: laneXFor(station.layout.lane, layout),
       y: metric.top + metric.height,
     };
     const curveEnd = {
-      x: laneXFor(nextStation.layout.lane),
+      x: laneXFor(nextStation.layout.lane, layout),
       y: nextMetric.top + NODE_OFFSET_Y,
     };
     const curveDeltaY = Math.max(curveEnd.y - start.y, 24);
@@ -170,6 +172,7 @@ export function buildDurationGeometries(
   stations: TimelineStationData[],
   metrics: StationMetrics[],
   routeIntervals: RouteInterval[],
+  layout: GraphLayout,
 ) {
   return stations.map((station) => {
     if (station.timelineMode === "release") {
@@ -189,7 +192,9 @@ export function buildDurationGeometries(
 
     const shiftedPoints: Point[] = [];
     const offset =
-      station.layout.lane === 0 ? -DURATION_OFFSET : DURATION_OFFSET;
+      station.layout.lane === 0
+        ? -layout.durationOffset
+        : layout.durationOffset;
 
     for (const interval of routeIntervals) {
       if (
@@ -238,14 +243,14 @@ export function buildDurationGeometries(
       appendCurvePoints(
         shiftedPoints,
         {
-          x: laneXFor(station.layout.lane),
+          x: laneXFor(station.layout.lane, layout),
           y: stationNodeY(metric),
         },
         false,
       );
     } else {
       shiftedPoints.push({
-        x: laneXFor(station.layout.lane) + offset,
+        x: laneXFor(station.layout.lane, layout) + offset,
         y: stationNodeY(metric),
       });
     }

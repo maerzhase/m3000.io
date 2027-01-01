@@ -27,7 +27,6 @@ export interface StationProps {
   dotDelay?: number;
   startYear?: number;
   endYear?: number;
-  timelinePadding?: number;
   timelineNodeOffset?: number;
   timelineNodeY?: number;
   hideTimelinePoint?: boolean;
@@ -52,7 +51,6 @@ export function Station({
   current = false,
   dotIndex = 0,
   dotDelay = dotIndex * 0.15,
-  timelinePadding = 24,
   timelineNodeOffset = 0,
   timelineNodeY = 11,
   hideTimelinePoint = false,
@@ -83,12 +81,6 @@ export function Station({
     timeframeActive || stationHovered || activePointId !== null;
 
   const dotRight = timelineNodeOffset - 4.5;
-  const contentStyle = isTimeline
-    ? {
-        ...style,
-        paddingRight: timelinePadding,
-      }
-    : style;
 
   const measurePoints = useCallback(() => {
     const stationElement = stationRef.current;
@@ -263,10 +255,12 @@ export function Station({
     <article
       ref={stationRef}
       className={cn(
-        isTimeline && "relative min-h-[92px] py-1 sm:min-h-[104px]",
+        // The padding makes room for the graph and a gap to the text.
+        isTimeline &&
+          "relative min-h-[92px] py-1 pr-9 sm:min-h-[104px] sm:pr-[68px]",
         className,
       )}
-      style={contentStyle}
+      style={style}
       onPointerEnter={handleStationPointerEnter}
       onPointerLeave={handleStationPointerLeave}
     >
@@ -375,7 +369,7 @@ export function Station({
         })}
       <div
         className={cn(
-          "relative mb-3 flex w-full min-w-0 flex-col gap-0.5 pr-3 sm:pr-4",
+          "relative mb-3 flex w-full min-w-0 flex-col gap-0.5 sm:pr-4",
           isTimeline && "py-2",
         )}
       >

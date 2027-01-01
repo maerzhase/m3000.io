@@ -10,16 +10,17 @@ import {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
 } from "react";
 import { cn } from "@/lib/cn";
 import {
+  COMPACT_LAYOUT,
+  COMPACT_QUERY,
   DURATION_COLOR,
-  GRAPH_INSET,
-  GRAPH_MARGIN_RIGHT,
-  LANE_GAP,
   LINE_COLOR,
   NODE_END_INSET,
   NODE_OFFSET_Y,
+  REGULAR_LAYOUT,
 } from "./constants";
 import { laneXFor, parseYearValue, pointsToPath } from "./geometry";
 import {
@@ -28,11 +29,18 @@ import {
   buildRouteIntervals,
 } from "./graph";
 import { TimelineHighlightShader } from "./TimelineHighlightShader";
+import { TimelineYear } from "./TimelineYear";
 import type {
   StationMetrics,
   TimelineProps,
   TimelineStationData,
 } from "./types";
+
+function subscribeToCompact(onChange: () => void) {
+  const query = window.matchMedia(COMPACT_QUERY);
+  query.addEventListener("change", onChange);
+  return () => query.removeEventListener("change", onChange);
+}
 
 export function Timeline({
   children,
@@ -113,8 +121,13 @@ export function Timeline({
 
   const totalLanes = 2;
 
-  const graphWidth = GRAPH_INSET * 2 + totalLanes * LANE_GAP;
-  const timelinePadding = graphWidth + GRAPH_MARGIN_RIGHT;
+  const compact = useSyncExternalStore(
+    subscribeToCompact,
+    () => window.matchMedia(COMPACT_QUERY).matches,
+    () => false,
+  );
+  const graphLayout = compact ? COMPACT_LAYOUT : REGULAR_LAYOUT;
+  const graphWidth = graphLayout.inset * 2 + totalLanes * graphLayout.laneGap;
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -191,16 +204,21 @@ export function Timeline({
       : 0;
 
   const railPath = useMemo(() => {
-    return buildRailPath(stations, metrics);
-  }, [metrics, stations]);
+    return buildRailPath(stations, metrics, graphLayout);
+  }, [graphLayout, metrics, stations]);
 
   const routeIntervals = useMemo(() => {
-    return buildRouteIntervals(stations, metrics);
-  }, [metrics, stations]);
+    return buildRouteIntervals(stations, metrics, graphLayout);
+  }, [graphLayout, metrics, stations]);
 
   const durationGeometries = useMemo(() => {
-    return buildDurationGeometries(stations, metrics, routeIntervals);
-  }, [metrics, routeIntervals, stations]);
+    return buildDurationGeometries(
+      stations,
+      metrics,
+      routeIntervals,
+      graphLayout,
+    );
+  }, [graphLayout, metrics, routeIntervals, stations]);
 
   const stationDotStart = ROOT_DRAW_DELAY + ROOT_DRAW_DURATION;
   const activeDurationGeometry =
@@ -356,7 +374,10 @@ export function Timeline({
   }, [hoverEnabled, metrics, stations]);
 
   return (
-    <div ref={containerRef} className="relative flex flex-col gap-[32px]">
+    <div
+      ref={containerRef}
+      className="relative flex flex-col gap-[32px] max-sm:-mr-[22px]"
+    >
       {debugEnabled && !hoverEnabled && debugAnchorY !== null ? (
         <div
           aria-hidden="true"
@@ -389,7 +410,7 @@ export function Timeline({
           }}
         />
       )}
-      {graphHeight > 0 && (
+      {graphHeight > 0 && hoverEnabled && (
         <TimelineHighlightShader
           width={graphWidth}
           height={graphHeight}
@@ -491,6 +512,15 @@ export function Timeline({
         </svg>
       )}
 
+      {graphHeight > 0 && (
+        <TimelineYear
+          width={graphWidth}
+          height={graphHeight}
+          routeIntervals={routeIntervals}
+          durations={durationGeometries}
+        />
+      )}
+
       {stations.map(({ child, index, layout }) =>
         (() => {
           const hasTimeframe = durationGeometries[index]?.points.length > 1;
@@ -516,8 +546,8 @@ export function Timeline({
                 </div>
               ) : null}
               {cloneElement(child, {
-                timelinePadding,
-                timelineNodeOffset: graphWidth - laneXFor(layout.lane),
+                timelineNodeOffset:
+                  graphWidth - laneXFor(layout.lane, graphLayout),
                 timelineNodeY: Math.max(
                   (metrics[index]?.height ?? NODE_OFFSET_Y) - NODE_END_INSET,
                   NODE_OFFSET_Y,

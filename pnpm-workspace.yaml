@@ -1,0 +1,13 @@
+ignoreScripts: true
+strictPeerDependencies: true
+verifyStoreIntegrity: true
+trustPolicy: no-downgrade
+
+overrides:
+  postcss: 8.5.35
+  # @tailwindcss/typography pins a version with a known advisory.
+  postcss-selector-parser: 6.1.6
+minimumReleaseAgeExclude:
+  - framer-motion@15.1.0
+  - motion-dom@15.1.0
+  - motion@15.1.0

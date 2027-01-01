@@ -33,6 +33,7 @@ precision highp float;
 precision mediump float;
 #endif
 
+uniform bool u_fog;
 uniform float u_time;
 uniform vec2 u_resolution;
 uniform vec3 u_base_color;
@@ -422,7 +423,8 @@ void main() {
 
   highlightMask *= u_highlight_strength;
   highlightEdge *= u_highlight_strength;
-  vec3 centerScene = baseScene(uv, contentMask, 1.0, u_intensity);
+  vec3 centerScene = u_fog
+    ? baseScene(uv, contentMask, 1.0, u_intensity) : vec3(0.0);
   vec4 pressure = interactionFlow(worldUv, texture2D(u_trail, uv));
   float highlightFog = pressure.w > 0.001
     ? smokeDensity(uv, 0.0, 0.0) : 0.0;
@@ -478,7 +480,7 @@ void main() {
     u_rgb_split
     + pressure.w * u_highlight_edge_boost * 0.14;
   if (
-    rgbSplitStrength > 0.0 &&
+    u_fog && rgbSplitStrength > 0.0 &&
     (trail > 0.005 || pressure.w > 0.001)
   ) {
     vec2 velDir = length(momentum) > 0.01 ? normalize(momentum) : vec2(1.0, 0.0);
@@ -684,9 +686,12 @@ function getNoiseSeed(startTimeSeconds: number) {
   return (((Math.sin(interval * 78.233) * 43758.5453) % 1) + 1) % 1;
 }
 
-const BackgroundShader: React.FC<{ children?: React.ReactNode }> = ({
-  children,
-}) => {
+const BackgroundShader: React.FC<{
+  children?: React.ReactNode;
+  /** Shown behind the content in place of the fog. */
+  artwork?: React.ReactNode;
+}> = ({ children, artwork }) => {
+  const hasFog = !artwork;
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const paramsRef = useRef<ShaderParams>({ ...DEFAULT_PARAMS });
@@ -771,6 +776,7 @@ const BackgroundShader: React.FC<{ children?: React.ReactNode }> = ({
     gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
     gl.bufferData(gl.ARRAY_BUFFER, QUAD_POSITIONS, gl.STATIC_DRAW);
 
+    const uFog = gl.getUniformLocation(program, "u_fog");
     const uTime = gl.getUniformLocation(program, "u_time");
     const uResolution = gl.getUniformLocation(program, "u_resolution");
     const uBaseColor = gl.getUniformLocation(program, "u_base_color");
@@ -1452,6 +1458,7 @@ const BackgroundShader: React.FC<{ children?: React.ReactNode }> = ({
       gl.bindTexture(gl.TEXTURE_2D, densityTargets[0].texture);
       gl.uniform1i(uSmokeTexture, 1);
       gl.uniform1f(uSmokeMix, smokeMix);
+      gl.uniform1i(uFog, hasFog ? 1 : 0);
       gl.uniform1f(uTime, timeSeconds);
       gl.uniform1f(uScroll, scrollPosition / Math.max(canvas.clientHeight, 1));
       gl.uniform1f(uScrollParallax, reduce ? 0 : p.scrollParallax);
@@ -1548,7 +1555,7 @@ const BackgroundShader: React.FC<{ children?: React.ReactNode }> = ({
       if (trailFboA) gl.deleteFramebuffer(trailFboA);
       if (trailFboB) gl.deleteFramebuffer(trailFboB);
     };
-  }, []);
+  }, [hasFog]);
 
   return (
     <ShaderHighlightProvider controller={highlightControllerRef.current}>
@@ -1563,6 +1570,7 @@ const BackgroundShader: React.FC<{ children?: React.ReactNode }> = ({
           style={{ width: "100%", height: "100%", opacity: params.opacity }}
           aria-hidden
         />
+        {artwork}
         <div className="relative z-10">{children}</div>
 
         {process.env.NEXT_PUBLIC_SHOW_SHADER_PARAMS === "true" && (

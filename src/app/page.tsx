@@ -4,6 +4,7 @@ import {
   IconMailFilled,
 } from "@tabler/icons-react";
 import Image from "next/image";
+import { Artwork } from "@/components/Artwork";
 import BackgroundShader from "@/components/BackgroundShader";
 import { Hello } from "@/components/Hello";
 import { ContentProvider } from "@/components/Overlay/ContentProvider";
@@ -101,7 +102,7 @@ export default function Home() {
       <script type="application/ld+json">
         {JSON.stringify(structuredData)}
       </script>
-      <BackgroundShader>
+      <BackgroundShader artwork={<Artwork />}>
         <ContentProvider>
           <main className="container m-auto flex min-h-screen flex-col gap-16 p-6 sm:p-12">
             <section className="flex flex-col gap-[32px]">

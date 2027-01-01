@@ -14,7 +14,4 @@ export type ComponentPropsWithout<
 > = Omit<React.ComponentPropsWithoutRef<T>, O & string>;
 
 export type RemovedProps =
-  | "asChild"
-  | "defaultChecked"
-  | "defaultValue"
-  | "color";
+  "asChild" | "defaultChecked" | "defaultValue" | "color";
